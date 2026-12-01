@@ -1,0 +1,19 @@
+# Render Blueprint for the staging API. See docs/deploy.md.
+services:
+  - type: web
+    name: waterline-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./services/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ALLOW_ORIGINS
+        sync: false
+      - key: SEED_SYNTHETIC
+        value: "true"
