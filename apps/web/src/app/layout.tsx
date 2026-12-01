@@ -19,6 +19,8 @@ const NAV_TABS = [
   { label: "Stress", href: "/stress" },
   { label: "Risk Diff", href: "/risk-diff" },
   { label: "Receipts", href: "/receipts" },
+  { label: "Overlap", href: "/overlap" },
+  { label: "Methods", href: "/methods" },
 ] as const;
 
 export default function RootLayout({
