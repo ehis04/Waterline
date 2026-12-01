@@ -478,6 +478,12 @@ requires-dist = [
 name = "portfolio-risk-dag"
 version = "0.1.0"
 source = { editable = "packages/dag" }
+dependencies = [
+    { name = "portfolio-risk-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "portfolio-risk-core", editable = "packages/risk_core" }]
 
 [[package]]
 name = "portfolio-risk-data-adapters"

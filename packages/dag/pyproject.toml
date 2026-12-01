@@ -4,7 +4,12 @@ version = "0.1.0"
 description = "Deterministic computation DAG and calculation receipt builder"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "portfolio-risk-core",
+]
+
+[tool.uv.sources]
+portfolio-risk-core = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
