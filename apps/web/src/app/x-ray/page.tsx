@@ -488,7 +488,7 @@ export default function XRayPage() {
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <FrequencyStatement intervalMs={300_000} />
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-400">
               Source:{" "}
               <span className="font-mono text-slate-300">
                 {loading ? "syncing..." : summary.source}
@@ -560,7 +560,7 @@ export default function XRayPage() {
           <p className="mt-2 font-mono text-2xl font-bold text-slate-50">
             {summary.hhi.toFixed(4)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-400">
             Sum of squared leaf weights
           </p>
         </div>
@@ -572,7 +572,7 @@ export default function XRayPage() {
           <p className="mt-2 font-mono text-2xl font-bold text-emerald-400">
             {summary.effectivePositions.toFixed(2)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-400">
             Equal-weighted equivalent count
           </p>
         </div>
@@ -588,7 +588,7 @@ export default function XRayPage() {
               {formatPct(summary.indirectWeight)}
             </span>
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-400">
             Direct holdings vs look-through
           </p>
         </div>
@@ -600,7 +600,7 @@ export default function XRayPage() {
           <p className="mt-2 font-mono text-2xl font-bold text-amber-300">
             {formatPct(summary.residualWeight)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-400">
             Cash or unmapped sleeve exposure
           </p>
         </div>
@@ -614,7 +614,12 @@ export default function XRayPage() {
           <span className="text-xs font-mono text-slate-400">{depthLabel}</span>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-800/30">
+        <div
+          role="region"
+          aria-label="Leaf holdings table"
+          tabIndex={0}
+          className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-800/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="border-b border-slate-800 bg-slate-900/60 text-xs uppercase text-slate-400">
               <tr>

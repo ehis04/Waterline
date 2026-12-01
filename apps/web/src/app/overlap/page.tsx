@@ -85,7 +85,7 @@ export default function OverlapCheckerPage() {
           <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
             Select Funds ({selectedIsins.length} selected)
           </h2>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-slate-400">
             Source:{" "}
             <span className="font-mono text-slate-300">
               {loading ? "computing..." : result.source}
@@ -141,7 +141,12 @@ export default function OverlapCheckerPage() {
         </div>
       ) : (
         <section aria-label="Overlap results" className="space-y-6">
-          <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-800/30">
+          <div
+          role="region"
+          aria-label="Overlap results table"
+          tabIndex={0}
+          className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-800/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-800 bg-slate-900/60 text-xs uppercase text-slate-400">
                 <tr>
@@ -218,7 +223,12 @@ export default function OverlapCheckerPage() {
                       funds.
                     </p>
                   ) : (
-                    <div className="overflow-x-auto">
+                    <div
+                      role="region"
+                      aria-label="Shared holdings table"
+                      tabIndex={0}
+                      className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    >
                       <table className="w-full text-left text-xs">
                         <thead className="border-b border-slate-800 text-slate-400">
                           <tr>
@@ -237,7 +247,7 @@ export default function OverlapCheckerPage() {
                                 <span className="font-medium text-slate-200">
                                   {h.name}
                                 </span>{" "}
-                                <span className="font-mono text-slate-500">
+                                <span className="font-mono text-slate-400">
                                   ({h.constituentIsin})
                                 </span>
                               </td>

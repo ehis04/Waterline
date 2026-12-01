@@ -26,7 +26,7 @@ export function ReceiptChip({ hash }: ReceiptChipProps) {
     <button
       type="button"
       onClick={handleCopy}
-      aria-label={`Receipt hash ${hash}`}
+      aria-label={`${shortHash} receipt hash (copy full hash ${hash})`}
       title={copied ? "Copied!" : `Copy full hash: ${hash}`}
       className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-mono text-emerald-400 transition-colors hover:border-emerald-500/60 hover:bg-slate-700/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
     >

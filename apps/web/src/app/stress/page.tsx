@@ -780,7 +780,12 @@ export default function StressPage() {
         <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
           Per-Position Impact
         </h2>
-        <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-800/30">
+        <div
+          role="region"
+          aria-label="Position impacts table"
+          tabIndex={0}
+          className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-800/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-800 bg-slate-900/60 text-xs uppercase text-slate-400">
               <tr>

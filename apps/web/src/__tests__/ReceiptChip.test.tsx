@@ -15,7 +15,7 @@ describe("ReceiptChip", () => {
   it("displays the first 8 characters of the hash with accessible label", () => {
     render(<ReceiptChip hash={fullHash} />);
     const button = screen.getByRole("button", {
-      name: `Receipt hash ${fullHash}`,
+      name: `a1b2c3d4 receipt hash (copy full hash ${fullHash})`,
     });
     expect(button).toBeInTheDocument();
     expect(button).toHaveTextContent("a1b2c3d4");
@@ -24,7 +24,7 @@ describe("ReceiptChip", () => {
   it("copies the full hash to clipboard on click", async () => {
     render(<ReceiptChip hash={fullHash} />);
     const button = screen.getByRole("button", {
-      name: `Receipt hash ${fullHash}`,
+      name: `a1b2c3d4 receipt hash (copy full hash ${fullHash})`,
     });
     fireEvent.click(button);
 
