@@ -44,6 +44,15 @@ from risk_core.breaking_point import (
     BreakingPointSolution,
     solve_breaking_point,
 )
+from risk_core.monte_carlo import (
+    MonteCarloConfig,
+    MonteCarloResult,
+    simulate_portfolio_mc,
+)
+from risk_core.factor_model import (
+    FactorModelResult,
+    fit_factor_model,
+)
 
 __version__ = "0.1.0"
 
@@ -75,4 +84,9 @@ __all__ = [
     "apply_hypothetical_shocks",
     "BreakingPointSolution",
     "solve_breaking_point",
+    "MonteCarloConfig",
+    "MonteCarloResult",
+    "simulate_portfolio_mc",
+    "FactorModelResult",
+    "fit_factor_model",
 ]
