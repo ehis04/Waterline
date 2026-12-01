@@ -1,16 +1,22 @@
 """Shared synthetic portfolio, fund catalog, and price series loaders."""
 
-from decimal import Decimal, ROUND_HALF_UP
-from functools import lru_cache
 import json
+from collections.abc import Sequence
+from decimal import ROUND_HALF_UP, Decimal
+from functools import lru_cache
 from pathlib import Path
-
-from fastapi import HTTPException
+from typing import TYPE_CHECKING
 
 from data_adapters.synthetic.generator import SyntheticMarketGenerator
+from fastapi import HTTPException
 from lookthrough.models import FundHoldingsDataset, HoldingRow
 from risk_core.accounting import LedgerEvent, LedgerEventType, fold_ledger
 from risk_core.types import ValuationSnapshot
+
+from app.ledger_rows import LedgerRow
+
+if TYPE_CHECKING:
+    from app.store import PortfolioStore
 
 _SYNTHETIC_DIR = Path(__file__).resolve().parent.parent.parent.parent / "data" / "synthetic"
 
@@ -37,7 +43,7 @@ def _load_json(filename: str) -> dict | list:
             status_code=503,
             detail=f"Synthetic data pack file {filename} not found.",
         )
-    with open(filepath, "r") as f:
+    with open(filepath) as f:
         return json.load(f)
 
 
@@ -62,39 +68,53 @@ def get_portfolio_name(portfolio_key: str) -> str:
     return portfolio_key.replace("_", " ").title()
 
 
+def synthetic_alias(portfolio_key: str) -> str | None:
+    meta = _PORTFOLIO_METADATA.get(portfolio_key)
+    return meta["alias"] if meta else None
+
+
 def list_portfolio_keys() -> list[str]:
     raw = _load_json("portfolios.json")
     return list(raw.keys())
 
 
-def build_portfolio_snapshot(portfolio_key: str) -> tuple[ValuationSnapshot, dict[str, str]]:
-    """Fold ledger transactions for a synthetic portfolio into a ValuationSnapshot and ticker map."""
+def load_synthetic_transactions(portfolio_key: str) -> list[dict]:
     raw = _load_json("portfolios.json")
     if portfolio_key not in raw:
         raise HTTPException(status_code=404, detail=f"Portfolio '{portfolio_key}' not found")
+    return raw[portfolio_key]
 
-    txs: list[dict] = raw[portfolio_key]
-    base_currency = txs[0]["currency"] if txs else "EUR"
+
+def build_portfolio_snapshot(
+    store: "PortfolioStore", portfolio_key: str
+) -> tuple[ValuationSnapshot, dict[str, str]]:
+    """Fold a portfolio's ledger into a ValuationSnapshot and ISIN-to-ticker map."""
+    return fold_ledger_rows(store.get_transactions(portfolio_key))
+
+
+def fold_ledger_rows(rows: Sequence[LedgerRow]) -> tuple[ValuationSnapshot, dict[str, str]]:
+    base_currency = rows[0].currency if rows else "EUR"
 
     events: list[LedgerEvent] = []
     prices: dict[str, Decimal] = {}
     tickers: dict[str, str] = {}
 
-    for tx in txs:
-        isin = tx["isin"]
-        prices[isin] = Decimal(str(tx["price"]))
-        if "ticker" in tx:
-            tickers[isin] = tx["ticker"]
+    for row in rows:
+        if row.isin is not None:
+            # Last trade price stands in for a quote until the market data adapter lands.
+            prices[row.isin] = row.price
+            if row.ticker:
+                tickers[row.isin] = row.ticker
         events.append(
             LedgerEvent(
-                event_id=tx["transaction_id"],
-                effective_at=tx["timestamp"],
-                event_type=LedgerEventType(tx["action"]),
-                instrument_id=isin,
-                quantity=Decimal(str(tx["shares"])),
-                price=Decimal(str(tx["price"])),
-                currency=tx["currency"],
-                fee=Decimal(str(tx.get("fee", "0"))),
+                event_id=row.event_id,
+                effective_at=row.effective_at,
+                event_type=LedgerEventType(row.action),
+                instrument_id=row.isin,
+                quantity=row.quantity,
+                price=row.price,
+                currency=row.currency,
+                fee=row.fee,
             )
         )
 

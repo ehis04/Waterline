@@ -27,7 +27,9 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-waterline}:${POSTGRES_PASSWORD:-waterline_dev}@postgres:5432/${POSTGRES_DB:-waterline}
       PYTHONPATH: /app/packages/risk_core/src:/app/packages/dag/src:/app/packages/lookthrough/src:/app/packages/data_adapters/src:/app/services/api
     command: >
-      sh -c "pip install --no-cache-dir fastapi uvicorn pydantic numpy &&
+      sh -c "pip install --no-cache-dir fastapi uvicorn pydantic numpy scipy sqlalchemy alembic 'psycopg[binary]' &&
+      alembic -c /app/services/api/alembic.ini upgrade head &&
+      cd /app/services/api && python -m app.db.seed &&
       uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     ports:
       - "8000:8000"

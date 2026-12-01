@@ -4,7 +4,32 @@ version = "0.1.0"
 description = "Waterline: open-core portfolio risk workbench for ETF investors"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "portfolio-risk-core",
+    "portfolio-risk-dag",
+    "portfolio-risk-lookthrough",
+    "portfolio-risk-data-adapters",
+    "waterline-api",
+    "waterline-worker",
+    "waterline-cli",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "hypothesis>=6.100",
+    "httpx>=0.27",
+    "ruff>=0.6",
+]
+
+[tool.uv.sources]
+portfolio-risk-core = { workspace = true }
+portfolio-risk-dag = { workspace = true }
+portfolio-risk-lookthrough = { workspace = true }
+portfolio-risk-data-adapters = { workspace = true }
+waterline-api = { workspace = true }
+waterline-worker = { workspace = true }
+waterline-cli = { workspace = true }
 
 [tool.uv.workspace]
 members = [
@@ -14,10 +39,11 @@ members = [
     "packages/data_adapters",
     "services/api",
     "services/worker",
+    "cli/prl",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["packages", "services", "tests"]
+testpaths = ["packages", "services", "cli", "tests"]
 python_files = ["test_*.py"]
 pythonpath = [
     "packages/risk_core/src",
@@ -26,6 +52,7 @@ pythonpath = [
     "packages/data_adapters/src",
     "services/api",
     "services/worker",
+    "cli/prl/src",
 ]
 addopts = "-q"
 

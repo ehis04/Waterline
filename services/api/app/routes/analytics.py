@@ -1,10 +1,9 @@
 """Risk, scenario stress-testing, and breaking-point analytics endpoints."""
 
-from decimal import Decimal, ROUND_HALF_UP
 import uuid
-import numpy as np
-from fastapi import APIRouter, Depends, HTTPException
+from decimal import ROUND_HALF_UP, Decimal
 
+import numpy as np
 from app.contracts import (
     BreakingPointRequest,
     BreakingPointResponse,
@@ -19,9 +18,10 @@ from app.portfolio_data import (
     get_funds_catalog,
     get_synthetic_close_prices,
     holdings_market_value,
-    resolve_portfolio_key,
 )
-from app.security import get_tenant_id, verify_portfolio_tenant_access
+from app.security import get_tenant_id, verify_tenant_owns
+from app.store import PortfolioStore, get_store
+from fastapi import APIRouter, Depends, HTTPException
 from risk_core.breaking_point import solve_breaking_point
 from risk_core.metrics import calculate_historical_var_es, calculate_mdd
 from risk_core.scenarios import apply_hypothetical_shocks
@@ -34,11 +34,15 @@ def _round_money(val: float | Decimal) -> Decimal:
 
 
 @router.post("/risk", response_model=RiskRunResponse)
-def run_risk(req: RiskRunRequest, tenant_id: str = Depends(get_tenant_id)) -> RiskRunResponse:
+def run_risk(
+    req: RiskRunRequest,
+    tenant_id: str = Depends(get_tenant_id),
+    store: PortfolioStore = Depends(get_store),
+) -> RiskRunResponse:
     """Compute historical VaR, Expected Shortfall, and Maximum Drawdown on daily portfolio P&L."""
-    key = resolve_portfolio_key(req.portfolio_id)
-    verify_portfolio_tenant_access(key, tenant_id)
-    snapshot, _ = build_portfolio_snapshot(key)
+    key = store.resolve_key(req.portfolio_id)
+    verify_tenant_owns(store.get_owner(key), tenant_id)
+    snapshot, _ = build_portfolio_snapshot(store, key)
     price_series = get_synthetic_close_prices()
 
     # Determine common tail length across all held instruments
@@ -95,11 +99,15 @@ def run_risk(req: RiskRunRequest, tenant_id: str = Depends(get_tenant_id)) -> Ri
 
 
 @router.post("/scenario", response_model=ScenarioRunResponse)
-def run_scenario(req: ScenarioRunRequest, tenant_id: str = Depends(get_tenant_id)) -> ScenarioRunResponse:
+def run_scenario(
+    req: ScenarioRunRequest,
+    tenant_id: str = Depends(get_tenant_id),
+    store: PortfolioStore = Depends(get_store),
+) -> ScenarioRunResponse:
     """Apply hypothetical asset return overrides and compute position-level and total P&L impact."""
-    key = resolve_portfolio_key(req.portfolio_id)
-    verify_portfolio_tenant_access(key, tenant_id)
-    snapshot, _ = build_portfolio_snapshot(key)
+    key = store.resolve_key(req.portfolio_id)
+    verify_tenant_owns(store.get_owner(key), tenant_id)
+    snapshot, _ = build_portfolio_snapshot(store, key)
 
     overrides = {s.isin: s.override_return for s in req.shocks}
     stress_res = apply_hypothetical_shocks(
@@ -147,11 +155,12 @@ def run_scenario(req: ScenarioRunRequest, tenant_id: str = Depends(get_tenant_id
 def run_breaking_point(
     req: BreakingPointRequest,
     tenant_id: str = Depends(get_tenant_id),
+    store: PortfolioStore = Depends(get_store),
 ) -> BreakingPointResponse:
     """Solve reverse stress-testing breaking point for a given loss threshold and narrative."""
-    key = resolve_portfolio_key(req.portfolio_id)
-    verify_portfolio_tenant_access(key, tenant_id)
-    snapshot, _ = build_portfolio_snapshot(key)
+    key = store.resolve_key(req.portfolio_id)
+    verify_tenant_owns(store.get_owner(key), tenant_id)
+    snapshot, _ = build_portfolio_snapshot(store, key)
     total_val = holdings_market_value(snapshot)
     catalog = get_funds_catalog()
 
@@ -168,7 +177,9 @@ def run_breaking_point(
         else:
             equity_weight += w
 
-    exposures = np.array([max(equity_weight, 0.05), rates_weight - 0.2 * equity_weight], dtype=float)
+    exposures = np.array(
+        [max(equity_weight, 0.05), rates_weight - 0.2 * equity_weight], dtype=float
+    )
     factor_cov = np.array([[0.04, -0.004], [-0.004, 0.0064]], dtype=float)
     cap_first = -0.10 if req.narrative == "equity_capped" else None
 
