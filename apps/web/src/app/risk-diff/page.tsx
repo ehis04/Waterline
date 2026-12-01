@@ -234,7 +234,7 @@ export default function RiskDiffPage() {
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <label
             htmlFor="comparison-select"
             className="text-xs text-slate-400"
@@ -245,7 +245,7 @@ export default function RiskDiffPage() {
             id="comparison-select"
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100"
+            className="max-w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100"
           >
             {COMPARISONS.map((c) => (
               <option key={c.id} value={c.id}>
@@ -312,7 +312,12 @@ export default function RiskDiffPage() {
         <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
           Top Risk Contributors
         </h2>
-        <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-800/30">
+        <div
+          role="region"
+          aria-label="Risk contribution table"
+          tabIndex={0}
+          className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-800/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-800 bg-slate-900/60 text-xs uppercase text-slate-400">
               <tr>

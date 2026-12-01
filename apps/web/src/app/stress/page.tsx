@@ -243,9 +243,19 @@ export default function StressPage() {
   const [lossThresholdPct, setLossThresholdPct] = useState<number>(15);
   const [narrative, setNarrative] =
     useState<BreakingPointNarrative>("unconstrained");
-  const [bpResult, setBpResult] = useState<BreakingPointSolution>(() =>
-    computeSyntheticBreakingPoint(0.15, "unconstrained")
+  const bpThreshold = Math.max(0.01, Math.min(0.95, lossThresholdPct / 100));
+  const bpKey = `${bpThreshold}:${narrative}`;
+  const bpFallback = useMemo(
+    () => computeSyntheticBreakingPoint(bpThreshold, narrative),
+    [bpThreshold, narrative]
   );
+  // API answers are kept with the inputs they were computed for, so a stale answer
+  // is never shown and the synthetic fallback needs no state of its own.
+  const [bpApi, setBpApi] = useState<{
+    key: string;
+    result: BreakingPointSolution;
+  } | null>(null);
+  const bpResult = bpApi?.key === bpKey ? bpApi.result : bpFallback;
   const [scenarioSource, setScenarioSource] = useState<
     "api" | "synthetic-fallback"
   >("synthetic-fallback");
@@ -342,9 +352,8 @@ export default function StressPage() {
   useEffect(() => {
     if (mode !== "breaking-point") return;
     let active = true;
-    const threshold = Math.max(0.01, Math.min(0.95, lossThresholdPct / 100));
-    const fallback = computeSyntheticBreakingPoint(threshold, narrative);
-    setBpResult(fallback);
+    const threshold = bpThreshold;
+    const fallback = bpFallback;
 
     fetch("/v1/runs/breaking-point", {
       method: "POST",
@@ -358,35 +367,36 @@ export default function StressPage() {
       .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
       .then((data) => {
         if (active && typeof data?.d_star === "number") {
-          setBpResult({
-            narrative,
-            lossThreshold: Number(data.loss_threshold ?? threshold),
-            dStar: data.d_star,
-            tailProbability:
-              data.gaussian_tail_probability ??
-              normalTailProb(data.d_star),
-            shocks: {
-              equity: data.shocks?.equity ?? fallback.shocks.equity,
-              rates: data.shocks?.rates ?? fallback.shocks.rates,
+          setBpApi({
+            key: bpKey,
+            result: {
+              narrative,
+              lossThreshold: Number(data.loss_threshold ?? threshold),
+              dStar: data.d_star,
+              tailProbability:
+                data.gaussian_tail_probability ??
+                normalTailProb(data.d_star),
+              shocks: {
+                equity: data.shocks?.equity ?? fallback.shocks.equity,
+                rates: data.shocks?.rates ?? fallback.shocks.rates,
+              },
+              source: "api",
+              receiptHash: String(data.receipt_id ?? fallback.receiptHash).replace(
+                /-/g,
+                ""
+              ),
             },
-            source: "api",
-            receiptHash: String(data.receipt_id ?? fallback.receiptHash).replace(
-              /-/g,
-              ""
-            ),
           });
         }
       })
       .catch(() => {
-        if (active) {
-          setBpResult(fallback);
-        }
+        // The synthetic fallback is already shown while no API answer matches.
       });
 
     return () => {
       active = false;
     };
-  }, [mode, lossThresholdPct, narrative]);
+  }, [mode, bpKey, bpThreshold, bpFallback, narrative]);
 
   const summary = useMemo(() => {
     const totalBaseline = positionImpacts.reduce(
@@ -780,7 +790,12 @@ export default function StressPage() {
         <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
           Per-Position Impact
         </h2>
-        <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-800/30">
+        <div
+          role="region"
+          aria-label="Position impacts table"
+          tabIndex={0}
+          className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-800/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-800 bg-slate-900/60 text-xs uppercase text-slate-400">
               <tr>

@@ -74,12 +74,21 @@ jobs:
       - name: Install web dependencies
         run: |
           pnpm --filter web install --frozen-lockfile || pnpm --filter web install
+      - name: Lint web app
+        run: |
+          pnpm --filter web lint
       - name: Run web tests
         run: |
           pnpm --filter web test
       - name: Build web app
         run: |
           pnpm --filter web build
+      - name: Install Playwright browser
+        run: |
+          pnpm --filter web exec playwright install --with-deps chromium
+      - name: Run e2e journeys and axe audit (desktop and 320px)
+        run: |
+          pnpm --filter web e2e
 
   security:
     runs-on: ubuntu-latest
