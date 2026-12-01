@@ -388,8 +388,15 @@ export default function XRayPage() {
     DEMO_PORTFOLIOS[0].id
   );
   const [depth, setDepth] = useState<number>(3);
-  const [apiSummary, setApiSummary] = useState<XRaySummary | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
+  const requestKey = `${selectedPortfolioId}:${depth}`;
+  // The API answer is stored with the request it answers (null when the API is
+  // unavailable), so loading and staleness are derived instead of set in the effect.
+  const [apiState, setApiState] = useState<{
+    key: string;
+    summary: XRaySummary | null;
+  } | null>(null);
+  const loading = apiState?.key !== requestKey;
+  const apiSummary = loading ? null : (apiState?.summary ?? null);
 
   const selectedPortfolio = useMemo(
     () =>
@@ -408,9 +415,6 @@ export default function XRayPage() {
     const apiBaseUrl =
       process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-    setLoading(true);
-    setApiSummary(null);
-
     fetch(`${apiBaseUrl}/v1/portfolios/${selectedPortfolioId}/xray`, {
       method: "GET",
       headers: { Accept: "application/json" },
@@ -419,9 +423,9 @@ export default function XRayPage() {
         if (!res.ok) return null;
         return (await res.json()) as ApiXRayResponse;
       })
-      .then((data) => {
-        if (!active || !data || !Array.isArray(data.positions) || depth !== 3) {
-          return;
+      .then((data): XRaySummary | null => {
+        if (!data || !Array.isArray(data.positions) || depth !== 3) {
+          return null;
         }
         const coverage = Number(data.coverage_ratio ?? 1);
         const hhi = Number(data.hhi ?? 0);
@@ -441,7 +445,7 @@ export default function XRayPage() {
         });
         const directWeight = rows.reduce((s, r) => s + r.directWeight, 0);
         const indirectWeight = rows.reduce((s, r) => s + r.indirectWeight, 0);
-        setApiSummary({
+        return {
           hhi,
           effectivePositions: nEffective,
           directWeight,
@@ -449,19 +453,18 @@ export default function XRayPage() {
           residualWeight: Math.max(0, 1 - coverage),
           rows,
           source: "api",
-        });
+        };
       })
-      .catch(() => {
-        // Fallback to synthetic local look-through
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+      // Any failure falls back to the synthetic local look-through.
+      .catch(() => null)
+      .then((summary) => {
+        if (active) setApiState({ key: requestKey, summary });
       });
 
     return () => {
       active = false;
     };
-  }, [selectedPortfolioId, depth]);
+  }, [selectedPortfolioId, depth, requestKey]);
 
   const summary = apiSummary ?? localSummary;
   const depthLabel =

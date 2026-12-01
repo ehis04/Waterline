@@ -18,35 +18,33 @@ function formatPct(val: number): string {
 
 export default function OverlapCheckerPage() {
   const [selectedIsins, setSelectedIsins] = useState<string[]>(DEFAULT_SELECTED);
-  const [result, setResult] = useState<OverlapResult>(() =>
-    computeLocalOverlap(DEFAULT_SELECTED)
-  );
-  const [loading, setLoading] = useState(false);
+  const selectionKey = selectedIsins.join(",");
+  const tooFew = selectedIsins.length < 2;
+  // Results are stored with the selection they answer; loading is derived from a
+  // mismatch rather than toggled inside the effect.
+  const [fetched, setFetched] = useState<{ key: string; result: OverlapResult }>(() => ({
+    key: DEFAULT_SELECTED.join(","),
+    result: computeLocalOverlap(DEFAULT_SELECTED),
+  }));
 
   useEffect(() => {
+    if (tooFew) return;
     let active = true;
-    if (selectedIsins.length < 2) {
-      setResult({ isins: selectedIsins, pairwise: [], source: "offline-demo" });
-      return;
-    }
-
-    setLoading(true);
-    fetchOverlapWithFallback(selectedIsins)
-      .then((res) => {
-        if (active) {
-          setResult(res);
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
+    fetchOverlapWithFallback(selectedIsins).then((res) => {
+      if (active) {
+        setFetched({ key: selectionKey, result: res });
+      }
+    });
 
     return () => {
       active = false;
     };
-  }, [selectedIsins]);
+  }, [selectedIsins, selectionKey, tooFew]);
+
+  const result: OverlapResult = tooFew
+    ? { isins: selectedIsins, pairwise: [], source: "offline-demo" }
+    : fetched.result;
+  const loading = !tooFew && fetched.key !== selectionKey;
 
   function toggleFund(isin: string) {
     setSelectedIsins((prev) =>
