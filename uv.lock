@@ -8,6 +8,7 @@ members = [
     "portfolio-risk-dag",
     "portfolio-risk-data-adapters",
     "portfolio-risk-lookthrough",
+    "waterline-ai",
     "waterline-api",
     "waterline-cli",
     "waterline-worker",
@@ -928,6 +929,17 @@ wheels = [
 ]
 
 [[package]]
+name = "waterline-ai"
+version = "0.1.0"
+source = { editable = "packages/ai" }
+dependencies = [
+    { name = "portfolio-risk-dag" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "portfolio-risk-dag", editable = "packages/dag" }]
+
+[[package]]
 name = "waterline-api"
 version = "0.1.0"
 source = { editable = "services/api" }
@@ -977,6 +989,7 @@ dependencies = [
     { name = "portfolio-risk-dag" },
     { name = "portfolio-risk-data-adapters" },
     { name = "portfolio-risk-lookthrough" },
+    { name = "waterline-ai" },
     { name = "waterline-api" },
     { name = "waterline-cli" },
     { name = "waterline-worker" },
@@ -996,6 +1009,7 @@ requires-dist = [
     { name = "portfolio-risk-dag", editable = "packages/dag" },
     { name = "portfolio-risk-data-adapters", editable = "packages/data_adapters" },
     { name = "portfolio-risk-lookthrough", editable = "packages/lookthrough" },
+    { name = "waterline-ai", editable = "packages/ai" },
     { name = "waterline-api", editable = "services/api" },
     { name = "waterline-cli", editable = "cli/prl" },
     { name = "waterline-worker", editable = "services/worker" },
