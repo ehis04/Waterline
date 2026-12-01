@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Quantities and prices need sub-unit precision for fractional shares and FX-converted fills.
@@ -73,4 +75,26 @@ class LedgerEventRow(Base):
         CheckConstraint("char_length(currency) = 3", name="ck_ledger_events_currency_iso"),
         CheckConstraint("isin IS NULL OR char_length(isin) = 12", name="ck_ledger_events_isin"),
         Index("ix_ledger_events_portfolio_effective", "portfolio_id", "effective_at"),
+    )
+
+
+class RunReceipt(Base):
+    """Sealed calculation receipt; run_id is derived from inputs so reruns are no-ops."""
+
+    __tablename__ = "run_receipts"
+
+    run_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    portfolio_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("portfolios.portfolio_id", ondelete="CASCADE"), nullable=False
+    )
+    run_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    receipt_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    receipt: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        Index("ix_run_receipts_tenant_portfolio_created", "tenant_id", "portfolio_id", "created_at"),
     )
