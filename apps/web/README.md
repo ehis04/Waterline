@@ -34,3 +34,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Browser tests
+
+`pnpm e2e` runs the Playwright suite in `e2e/` against a production build
+(`pnpm build` first). It covers the J1 journey and an axe-core WCAG 2.1 AA audit
+of every screen at desktop width and at 320px; serious or critical violations and
+horizontal scrolling fail the run. API calls are stubbed so the suite runs offline.
+Set `E2E_BASE_URL` to test an already running server instead.

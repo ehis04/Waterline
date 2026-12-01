@@ -38,3 +38,7 @@ Thumbs.db
 .vscode/
 .idea/
 .worktrees/
+
+# Playwright output
+test-results/
+playwright-report/

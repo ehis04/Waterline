@@ -43,6 +43,12 @@ jobs:
       - name: Build web app
         run: |
           pnpm --filter web build
+      - name: Install Playwright browser
+        run: |
+          pnpm --filter web exec playwright install --with-deps chromium
+      - name: Run e2e journeys and axe audit (desktop and 320px)
+        run: |
+          pnpm --filter web e2e
 
   security:
     runs-on: ubuntu-latest
