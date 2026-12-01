@@ -56,7 +56,7 @@ jobs:
           uv run alembic -c services/api/alembic.ini check
       - name: Run persistence tests
         run: |
-          uv run pytest services/api/tests/test_db_persistence.py -v
+          uv run pytest services/api/tests/test_db_persistence.py services/worker/tests -v
 
   web:
     runs-on: ubuntu-latest
