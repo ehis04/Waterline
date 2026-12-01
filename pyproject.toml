@@ -9,6 +9,7 @@ dependencies = [
     "portfolio-risk-dag",
     "portfolio-risk-lookthrough",
     "portfolio-risk-data-adapters",
+    "waterline-ai",
     "waterline-api",
     "waterline-worker",
     "waterline-cli",
@@ -27,6 +28,7 @@ portfolio-risk-core = { workspace = true }
 portfolio-risk-dag = { workspace = true }
 portfolio-risk-lookthrough = { workspace = true }
 portfolio-risk-data-adapters = { workspace = true }
+waterline-ai = { workspace = true }
 waterline-api = { workspace = true }
 waterline-worker = { workspace = true }
 waterline-cli = { workspace = true }
@@ -37,6 +39,7 @@ members = [
     "packages/dag",
     "packages/lookthrough",
     "packages/data_adapters",
+    "packages/ai",
     "services/api",
     "services/worker",
     "cli/prl",
@@ -50,6 +53,7 @@ pythonpath = [
     "packages/dag/src",
     "packages/lookthrough/src",
     "packages/data_adapters/src",
+    "packages/ai/src",
     "services/api",
     "services/worker",
     "cli/prl/src",
