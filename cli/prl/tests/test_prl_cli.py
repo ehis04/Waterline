@@ -101,3 +101,48 @@ def test_seed_without_database_url_exits_two(monkeypatch: pytest.MonkeyPatch) ->
     out = io.StringIO()
     assert run(["seed"], out=out) == 2
     assert "DATABASE_URL" in out.getvalue()
+
+
+def test_replay_recomputes_from_inputs(tmp_path: Path) -> None:
+    from dag.catalog import RunInputs, RunMeta, scenario_receipt
+
+    inputs = RunInputs(
+        "snap_cli",
+        {"base_currency": "GBP", "positions": [{"isin": "ZZDEMO000001", "quantity": "2"}]},
+        "synthetic_prices",
+        "1.0.0",
+        {"ZZDEMO000001": ["99", "100"]},
+        "project-owned",
+        "2026-11-24T22:00:00Z",
+    )
+    meta = RunMeta(
+        "run_cli_replay",
+        "2026-11-24T21:00:00Z",
+        "2026-11-25T09:00:00Z",
+        "synthetic_demo",
+        created_at="2026-11-25T09:00:01Z",
+    )
+    receipt = scenario_receipt(meta, inputs, [{"instrument": "ZZDEMO000001", "return": -0.5}])
+    rp, ip = tmp_path / "r.json", tmp_path / "i.json"
+    rp.write_text(json.dumps(receipt))
+    ip.write_text(json.dumps(inputs.bundle()))
+
+    out = io.StringIO()
+    assert run(["replay", str(rp), "--inputs", str(ip)], out=out) == 0
+    assert "replayed at L1" in out.getvalue()
+
+    out = io.StringIO()
+    assert run(["replay", str(rp)], out=out) == 0
+    assert "integrity only" in out.getvalue()
+
+    bad = copy.deepcopy(inputs.bundle())
+    bad["synthetic_prices@1.0.0"]["ZZDEMO000001"][-1] = "101"
+    ip.write_text(json.dumps(bad))
+    out = io.StringIO()
+    assert run(["replay", str(rp), "--inputs", str(ip), "--json"], out=out) == 1
+    assert json.loads(out.getvalue())["ok"] is False
+
+
+def test_replay_unreadable(tmp_path: Path) -> None:
+    out = io.StringIO()
+    assert run(["replay", str(tmp_path / "missing.json")], out=out) == 2
