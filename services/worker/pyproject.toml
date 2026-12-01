@@ -4,7 +4,15 @@ version = "0.1.0"
 description = "Background task worker for analytical jobs"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "procrastinate>=3.0",
+    "portfolio-risk-dag",
+    "waterline-api",
+]
+
+[tool.uv.sources]
+portfolio-risk-dag = { workspace = true }
+waterline-api = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

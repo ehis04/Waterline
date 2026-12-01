@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from dag.receipt import verify_receipt_integrity
+from dag.replay import replay_receipt
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,34 @@ def cmd_verify(args: argparse.Namespace, out: TextIO, stdin: TextIO) -> int:
     return 0 if all(o.valid for o in outcomes) else 1
 
 
+def cmd_replay(args: argparse.Namespace, out: TextIO, stdin: TextIO) -> int:
+    try:
+        receipt = _load(args.receipt, stdin)
+        inputs = _load(args.inputs, stdin) if args.inputs else None
+    except (OSError, ValueError) as exc:
+        out.write(f"unreadable: {exc}\n")
+        return 2
+    outcome = replay_receipt(receipt, inputs)
+    if args.json:
+        json.dump(
+            {"source": args.receipt, "run_id": receipt.get("run_id")} | asdict(outcome),
+            out,
+            indent=2,
+        )
+        out.write("\n")
+    else:
+        status = "OK      " if outcome.ok else "FAILED  "
+        out.write(
+            f"{status}{args.receipt} ({receipt.get('run_id') or 'no run_id'}): "
+            f"replayed at {outcome.level}\n"
+        )
+        for line in outcome.problems + outcome.mismatches:
+            out.write(f"  - {line}\n")
+        if outcome.ok and outcome.level == "L0":
+            out.write("  integrity only; pass --inputs to recompute\n")
+    return 0 if outcome.ok else 1
+
+
 def cmd_seed(args: argparse.Namespace, out: TextIO, stdin: TextIO) -> int:
     # Imported lazily so `prl verify` works without database drivers configured.
     from app.db.seed import seed_synthetic
@@ -81,6 +110,14 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("receipts", nargs="+", help="receipt JSON files, or - for stdin")
     verify.add_argument("--json", action="store_true", help="print results as JSON")
     verify.set_defaults(handler=cmd_verify)
+
+    replay = sub.add_parser("replay", help="recompute a receipt and compare its result")
+    replay.add_argument("receipt", help="receipt JSON file, or - for stdin")
+    replay.add_argument(
+        "--inputs", help="JSON bundle of the run's inputs keyed by node input id (L1 replay)"
+    )
+    replay.add_argument("--json", action="store_true", help="print the outcome as JSON")
+    replay.set_defaults(handler=cmd_replay)
 
     seed = sub.add_parser("seed", help="load the synthetic portfolios into DATABASE_URL")
     seed.set_defaults(handler=cmd_seed)
