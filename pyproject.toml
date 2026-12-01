@@ -11,6 +11,7 @@ dependencies = [
     "portfolio-risk-data-adapters",
     "waterline-api",
     "waterline-worker",
+    "waterline-cli",
 ]
 
 [dependency-groups]
@@ -28,6 +29,7 @@ portfolio-risk-lookthrough = { workspace = true }
 portfolio-risk-data-adapters = { workspace = true }
 waterline-api = { workspace = true }
 waterline-worker = { workspace = true }
+waterline-cli = { workspace = true }
 
 [tool.uv.workspace]
 members = [
@@ -37,10 +39,11 @@ members = [
     "packages/data_adapters",
     "services/api",
     "services/worker",
+    "cli/prl",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["packages", "services", "tests"]
+testpaths = ["packages", "services", "cli", "tests"]
 python_files = ["test_*.py"]
 pythonpath = [
     "packages/risk_core/src",
@@ -49,6 +52,7 @@ pythonpath = [
     "packages/data_adapters/src",
     "services/api",
     "services/worker",
+    "cli/prl/src",
 ]
 addopts = "-q"
 
