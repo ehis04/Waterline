@@ -1,6 +1,8 @@
 """Main FastAPI application entry point for Waterline API."""
 
+import os
 import uuid
+
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -16,11 +18,22 @@ app = FastAPI(
     openapi_url="/openapi.json",
 )
 
-# CORS
+CORS_ALLOW_ORIGINS_ENV = "CORS_ALLOW_ORIGINS"
+
+
+def cors_allow_origins(raw: str | None) -> list[str]:
+    """Comma-separated origins from the environment; unset or blank allows any origin."""
+    origins = [o.strip().rstrip("/") for o in (raw or "").split(",") if o.strip()]
+    return origins or ["*"]
+
+
+_cors_origins = cors_allow_origins(os.environ.get(CORS_ALLOW_ORIGINS_ENV))
+
+# Deployed environments pin the web origin; local development stays open.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_credentials=_cors_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
