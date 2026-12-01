@@ -4,7 +4,30 @@ version = "0.1.0"
 description = "Waterline: open-core portfolio risk workbench for ETF investors"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "portfolio-risk-core",
+    "portfolio-risk-dag",
+    "portfolio-risk-lookthrough",
+    "portfolio-risk-data-adapters",
+    "waterline-api",
+    "waterline-worker",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "hypothesis>=6.100",
+    "httpx>=0.27",
+    "ruff>=0.6",
+]
+
+[tool.uv.sources]
+portfolio-risk-core = { workspace = true }
+portfolio-risk-dag = { workspace = true }
+portfolio-risk-lookthrough = { workspace = true }
+portfolio-risk-data-adapters = { workspace = true }
+waterline-api = { workspace = true }
+waterline-worker = { workspace = true }
 
 [tool.uv.workspace]
 members = [
