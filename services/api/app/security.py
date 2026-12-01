@@ -1,6 +1,7 @@
 """Tenant isolation and input sanitization security helpers."""
 
 import re
+
 from fastapi import Header, HTTPException
 
 DEFAULT_DEMO_TENANT = "demo"
@@ -33,9 +34,8 @@ def get_portfolio_owner(portfolio_key: str) -> str:
     return PORTFOLIO_TENANT_OWNERS.get(portfolio_key, DEFAULT_DEMO_TENANT)
 
 
-def verify_portfolio_tenant_access(portfolio_key: str, tenant_id: str) -> None:
+def verify_tenant_owns(owner: str, tenant_id: str) -> None:
     """Enforce tenant ownership on portfolio access, raising 403 on cross-tenant requests."""
-    owner = get_portfolio_owner(portfolio_key)
     if tenant_id != owner:
         raise HTTPException(
             status_code=403,

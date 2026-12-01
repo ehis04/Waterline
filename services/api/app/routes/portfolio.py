@@ -1,7 +1,6 @@
 """Portfolio CRUD and look-through X-Ray endpoints."""
 
-from decimal import Decimal, ROUND_HALF_UP
-from fastapi import APIRouter, Depends
+from decimal import ROUND_HALF_UP, Decimal
 
 from app.contracts import (
     PortfolioDetail,
@@ -13,16 +12,11 @@ from app.contracts import (
 from app.portfolio_data import (
     build_portfolio_snapshot,
     get_funds_catalog,
-    get_portfolio_name,
     holdings_market_value,
-    list_portfolio_keys,
-    resolve_portfolio_key,
 )
-from app.security import (
-    get_portfolio_owner,
-    get_tenant_id,
-    verify_portfolio_tenant_access,
-)
+from app.security import get_tenant_id, verify_tenant_owns
+from app.store import PortfolioStore, get_store
+from fastapi import APIRouter, Depends
 from lookthrough.expansion import expand_portfolio
 from lookthrough.models import PortfolioHolding
 
@@ -30,18 +24,21 @@ router = APIRouter(prefix="/v1/portfolios", tags=["Portfolios"])
 
 
 @router.get("", response_model=list[PortfolioSummary])
-def list_portfolios(tenant_id: str = Depends(get_tenant_id)) -> list[PortfolioSummary]:
+def list_portfolios(
+    tenant_id: str = Depends(get_tenant_id),
+    store: PortfolioStore = Depends(get_store),
+) -> list[PortfolioSummary]:
     """List available portfolios owned by the requesting tenant with summary valuation metrics."""
     summaries: list[PortfolioSummary] = []
-    for key in list_portfolio_keys():
-        if get_portfolio_owner(key) != tenant_id:
+    for key in store.list_keys():
+        if store.get_owner(key) != tenant_id:
             continue
-        snapshot, _ = build_portfolio_snapshot(key)
+        snapshot, _ = build_portfolio_snapshot(store, key)
         total_val = holdings_market_value(snapshot)
         summaries.append(
             PortfolioSummary(
                 portfolio_id=key,
-                name=get_portfolio_name(key),
+                name=store.get_name(key),
                 base_currency=snapshot.base_currency,
                 positions_count=len(snapshot.positions),
                 total_market_value=total_val,
@@ -51,11 +48,15 @@ def list_portfolios(tenant_id: str = Depends(get_tenant_id)) -> list[PortfolioSu
 
 
 @router.get("/{portfolio_id}", response_model=PortfolioDetail)
-def get_portfolio(portfolio_id: str, tenant_id: str = Depends(get_tenant_id)) -> PortfolioDetail:
+def get_portfolio(
+    portfolio_id: str,
+    tenant_id: str = Depends(get_tenant_id),
+    store: PortfolioStore = Depends(get_store),
+) -> PortfolioDetail:
     """Retrieve a single portfolio with its valued positions."""
-    key = resolve_portfolio_key(portfolio_id)
-    verify_portfolio_tenant_access(key, tenant_id)
-    snapshot, tickers = build_portfolio_snapshot(key)
+    key = store.resolve_key(portfolio_id)
+    verify_tenant_owns(store.get_owner(key), tenant_id)
+    snapshot, tickers = build_portfolio_snapshot(store, key)
     total_val = holdings_market_value(snapshot)
 
     positions: list[PositionSchema] = []
@@ -80,7 +81,7 @@ def get_portfolio(portfolio_id: str, tenant_id: str = Depends(get_tenant_id)) ->
 
     return PortfolioDetail(
         portfolio_id=key,
-        name=get_portfolio_name(key),
+        name=store.get_name(key),
         base_currency=snapshot.base_currency,
         total_market_value=total_val,
         cash=snapshot.cash,
@@ -90,11 +91,15 @@ def get_portfolio(portfolio_id: str, tenant_id: str = Depends(get_tenant_id)) ->
 
 
 @router.get("/{portfolio_id}/xray", response_model=XRayResponse)
-def get_portfolio_xray(portfolio_id: str, tenant_id: str = Depends(get_tenant_id)) -> XRayResponse:
+def get_portfolio_xray(
+    portfolio_id: str,
+    tenant_id: str = Depends(get_tenant_id),
+    store: PortfolioStore = Depends(get_store),
+) -> XRayResponse:
     """Run look-through expansion on a portfolio and return flat leaf positions with weights."""
-    key = resolve_portfolio_key(portfolio_id)
-    verify_portfolio_tenant_access(key, tenant_id)
-    snapshot, tickers = build_portfolio_snapshot(key)
+    key = store.resolve_key(portfolio_id)
+    verify_tenant_owns(store.get_owner(key), tenant_id)
+    snapshot, tickers = build_portfolio_snapshot(store, key)
     total_val = holdings_market_value(snapshot)
     catalog = get_funds_catalog()
 
