@@ -26,3 +26,7 @@ uv pip install -e "packages/risk_core"
 # Test suite
 pytest
 ```
+
+## Deploying
+
+Staging runs on Vercel (web), Render (API) and Supabase (Postgres), all on free tiers. See [docs/deploy.md](docs/deploy.md).
