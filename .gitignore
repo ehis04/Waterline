@@ -1,6 +1,7 @@
 # Uploaded specification documents and kit
 Financial_Risk_Intelligence_Master_Specification*.md
 agent-kit/
+repo-agent-kit/
 *:Zone.Identifier
 
 # Python
@@ -31,6 +32,12 @@ id_rsa
 id_rsa*
 id_ed25519
 id_ed25519*
+*.key
+
+# Personal tool config (per person, never shared)
+.claude/settings.local.json
+CLAUDE.local.md
+.aider*
 
 # OS & Editor
 .DS_Store
