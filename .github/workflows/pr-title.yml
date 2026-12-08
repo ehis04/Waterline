@@ -1,0 +1,25 @@
+# Fails a PR whose title doesn't follow the commit format in AGENTS.md.
+# With squash merging the PR title becomes the commit on main, so this
+# guards main's history. The rules live in scripts/check-subject.sh.
+name: PR title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/check-subject.sh
+          sparse-checkout-cone-mode: false
+      - name: Check PR title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: bash scripts/check-subject.sh "$TITLE"
